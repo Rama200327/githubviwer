@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GitHub Users</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    [data-theme="dark"] {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1c2330;
+      --surface-modal: #161b22;
+      --border: #30363d;
+      --accent: #58a6ff;
+      --accent-dim: rgba(88,166,255,0.12);
+      --text-1: #e6edf3;
+      --text-2: #8b949e;
+      --text-3: #6e7681;
+      --green: #3fb950;
+      --red: #f85149;
+      --yellow: #e3b341;
+      --pink: #f778ba;
+      --blue: #58a6ff;
+      --overlay: rgba(0,0,0,0.75);
+    }
+    [data-theme="light"] {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-2: #f0f2f4;
+      --surface-modal: #ffffff;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --accent-dim: rgba(9,105,218,0.1);
+      --text-1: #1f2328;
+      --text-2: #656d76;
+      --text-3: #9198a1;
+      --green: #1a7f37;
+      --red: #cf222e;
+      --yellow: #9a6700;
+      --pink: #bf3989;
+      --blue: #0969da;
+      --overlay: rgba(0,0,0,0.5);
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text-1);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 100;
+    }
+    .brand {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-sub { font-size: 0.72rem; color: var(--text-3); font-family: 'Space Mono', monospace; }
+    .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .icon-btn {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .icon-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
+
+    .filter-tabs { display: flex; gap: 6px; }
+    .tab-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .tab-btn.active-all    { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+    .tab-btn.active-male   { background: rgba(88,166,255,0.15); border-color: var(--blue); color: var(--blue); }
+    .tab-btn.active-female { background: rgba(247,120,186,0.15); border-color: var(--pink); color: var(--pink); }
+
+    .search-wrap { position: relative; }
+    .search-wrap svg { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--text-3); pointer-events:none; }
+    #search {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-1);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.875rem;
+      padding: 0.45rem 0.85rem 0.45rem 2.2rem;
+      width: 220px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, width 0.2s;
+    }
+    #search::placeholder { color: var(--text-3); }
+    #search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); width: 260px; }
+
+    #sort-select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-2);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      padding: 0.45rem 0.7rem;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    #sort-select:focus { border-color: var(--accent); }
+
+    #status-bar {
+      padding: 0.6rem 2rem;
+      font-size: 0.75rem;
+      font-family: 'Space Mono', monospace;
+      color: var(--text-3);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+    }
+    .status-dot { width:7px; height:7px; border-radius:50%; background:var(--text-3); flex-shrink:0; }
+    .status-dot.loading { background:var(--yellow); animation:pulse 1s ease-in-out infinite; }
+    .status-dot.ok      { background:var(--green); }
+    .status-dot.error   { background:var(--red); }
+    #count-badge {
+      margin-left: auto;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-radius: 999px;
+      padding: 1px 10px;
+      font-size: 0.72rem;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+    .section-header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0.25rem 0;
+      margin-top: 0.5rem;
+    }
+    .section-header-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .section-header-line { flex: 1; height: 1px; background: var(--border); }
+    .section-male .section-header-label   { color: var(--blue); }
+    .section-female .section-header-label { color: var(--pink); }
+
+    #users {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px;
+      padding: 1.75rem 2rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.4rem 1rem 1.1rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+      animation: fadeUp 0.35s ease both;
+      position: relative;
+      outline: none;
+    }
+    .card:hover, .card:focus-visible {
+      transform: translateY(-4px);
+      background: var(--surface-2);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+    .card.male:hover, .card.male:focus-visible     { border-color: var(--blue); }
+    .card.female:hover, .card.female:focus-visible { border-color: var(--pink); }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+    .card-rank {
+      position: absolute;
+      top: 10px; left: 10px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--text-3);
+    }
+    .gender-badge {
+      position: absolute;
+      top: 8px; right: 8px;
+      font-size: 0.6rem;
+      font-family: 'Space Mono', monospace;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid;
+      font-weight: 700;
+    }
+    .gender-badge.male   { color: var(--blue); border-color: var(--blue); background: rgba(88,166,255,0.1); }
+    .gender-badge.female { color: var(--pink); border-color: var(--pink); background: rgba(247,120,186,0.1); }
+
+    .card-copy {
+      position: absolute;
+      bottom: 8px; right: 8px;
+      width: 26px; height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-3);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0;
+      transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .card:hover .card-copy { opacity: 1; }
+    .card-copy:hover { color: var(--accent); border-color: var(--accent); }
+    .card-copy.copied { color: var(--green); border-color: var(--green); }
+
+    .card-img-wrap { position:relative; width:72px; height:72px; }
+    .card img {
+      width:72px; height:72px;
+      border-radius:50%;
+      border: 2px solid var(--border);
+      display:block;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .card.male:hover img   { border-color: var(--blue); transform: scale(1.05); }
+    .card.female:hover img { border-color: var(--pink); transform: scale(1.05); }
+    .card-badge {
+      position:absolute; bottom:0; right:0;
+      width:15px; height:15px;
+      border-radius:50%;
+      border: 2px solid var(--surface);
+    }
+    .card.male .card-badge   { background: var(--blue); }
+    .card.female .card-badge { background: var(--pink); }
+    .card:hover .card-badge { border-color: var(--surface-2); }
+
+    .card-name {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-1);
+      word-break: break-all;
+    }
+    .card-realname { font-size: 0.72rem; color: var(--text-2); }
+    .card-id { font-size: 0.7rem; color: var(--text-3); font-family: 'Space Mono', monospace; }
+    .card-link {
+      font-size: 0.72rem;
+      color: var(--accent);
+      display: flex; align-items: center; gap: 4px;
+      text-decoration: none;
+    }
+    .card-link:hover { text-decoration: underline; }
+
+    .skeleton {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.4rem 1rem 1.1rem;
+      display: flex; flex-direction: column; align-items: center; gap: 9px;
+    }
+    .skel-circle { width:72px;height:72px;border-radius:50%;background:var(--border);animation:shimmer 1.4s ease-in-out infinite; }
+    .skel-line   { height:10px;border-radius:4px;background:var(--border);animation:shimmer 1.4s ease-in-out infinite; }
+    @keyframes shimmer { 0%,100%{opacity:0.4} 50%{opacity:0.8} }
+
+    #empty {
+      display:none;
+      grid-column: 1/-1;
+      text-align:center;
+      padding: 4rem 1rem;
+      color: var(--text-3);
+    }
+    #empty .empty-icon { font-size:2.5rem; margin-bottom:0.75rem; }
+    #empty p { font-family:'Space Mono',monospace; font-size:0.82rem; line-height:1.8; }
+
+    #modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: var(--overlay);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    #modal-overlay.open { display:flex; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    #modal {
+      background: var(--surface-modal);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 420px;
+      overflow: hidden;
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+    .modal-header {
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.25rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-title { font-family:'Space Mono',monospace; font-size:0.8rem; color:var(--text-2); }
+    .modal-close {
+      width:28px; height:28px; border-radius:6px;
+      border:1px solid var(--border); background:transparent; color:var(--text-2);
+      cursor:pointer; display:flex; align-items:center; justify-content:center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .modal-close:hover { background:var(--red); color:#fff; border-color:var(--red); }
+    .modal-body { padding: 1.75rem 1.5rem; }
+    .modal-avatar-row { display:flex; align-items:center; gap:1rem; margin-bottom:1.25rem; }
+    .modal-avatar { width:80px;height:80px;border-radius:50%;border:3px solid var(--border);flex-shrink:0; }
+    .modal-name { font-family:'Space Mono',monospace;font-size:1rem;font-weight:700;color:var(--text-1); }
+    .modal-realname { font-family:'DM Sans',sans-serif;font-size:0.85rem;color:var(--text-2);margin-top:2px; }
+    .modal-id { font-family:'Space Mono',monospace;font-size:0.72rem;color:var(--text-3);margin-top:3px; }
+    .modal-stats { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.25rem; }
+    .stat-box { background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:0.75rem;text-align:center; }
+    .stat-val { font-family:'Space Mono',monospace;font-size:0.95rem;font-weight:700;color:var(--text-1); }
+    .stat-lbl { font-size:0.7rem;color:var(--text-3);margin-top:2px; }
+    .modal-actions { display:flex;gap:8px; }
+    .btn-primary {
+      flex:1; background:var(--accent); color:#fff; border:none; border-radius:8px;
+      padding:0.6rem 1rem; font-family:'DM Sans',sans-serif; font-size:0.85rem; font-weight:500;
+      cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;
+      text-decoration:none; transition:opacity 0.15s;
+    }
+    .btn-primary:hover { opacity:0.88; }
+    .btn-secondary {
+      background:var(--surface-2); color:var(--text-2); border:1px solid var(--border);
+      border-radius:8px; padding:0.6rem 0.9rem; font-family:'DM Sans',sans-serif;
+      font-size:0.85rem; cursor:pointer; display:flex; align-items:center; gap:6px;
+      transition:border-color 0.15s,color 0.15s;
+    }
+    .btn-secondary:hover { border-color:var(--accent);color:var(--accent); }
+
+    #toast-container {
+      position:fixed; bottom:1.5rem; right:1.5rem;
+      display:flex; flex-direction:column; gap:8px; z-index:2000;
+    }
+    .toast {
+      background:var(--surface); border:1px solid var(--border); border-radius:10px;
+      padding:0.65rem 1rem; font-size:0.8rem; color:var(--text-1);
+      display:flex; align-items:center; gap:8px;
+      animation:toastIn 0.25s ease; font-family:'Space Mono',monospace;
+    }
+    .toast.success .toast-dot { background:var(--green); }
+    .toast.error   .toast-dot { background:var(--red); }
+    .toast-dot { width:7px;height:7px;border-radius:50%;flex-shrink:0; }
+    @keyframes toastIn  { from{opacity:0;transform:translateX(16px)} to{opacity:1;transform:translateX(0)} }
+    @keyframes toastOut { to{opacity:0;transform:translateX(16px)} }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+      </svg>
+      // github_users
+    </div>
+    <div class="brand-sub"><famous-people></famous-people></div>
+  </div>
+  <div class="header-controls">
+    <div class="filter-tabs">
+      <button class="tab-btn active-all" id="tab-all"    onclick="setFilter('all')">الكل</button>
+      <button class="tab-btn"            id="tab-male"   onclick="setFilter('male')">شباب</button>
+      <button class="tab-btn"            id="tab-female" onclick="setFilter('female')">بنات</button>
+    </div>
+    <div class="search-wrap">
+      <svg width="14" height="14" viewBox="0 0 15 15" fill="none">
+        <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M10 10L13.5 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <input type="text" id="search" placeholder="Search username..."/>
+    </div>
+    <select id="sort-select" title="Sort users">
+      <option value="default">Default</option>
+      <option value="az">A → Z</option>
+      <option value="za">Z → A</option>
+    </select>
+    <button class="icon-btn" id="theme-btn" title="Toggle theme" onclick="toggleTheme()">
+      <svg id="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+      <svg id="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none">
+        <circle cx="12" cy="12" r="5"/>
+        <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+      </svg>
+    </button>
+    <button class="icon-btn" title="Refresh" onclick="loadUsers()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <polyline points="23 4 23 10 17 10"/>
+        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div id="status-bar">
+  <div class="status-dot loading" id="status-dot"></div>
+  <span id="status-text">Fetching from GitHub API...</span>
+  <span id="count-badge" style="display:none"></span>
+</div>
+
+<div id="users">
+  <div class="skeleton"><div class="skel-circle"></div><div class="skel-line" style="width:80px"></div><div class="skel-line" style="width:60px"></div></div>
+  <div class="skeleton"><div class="skel-circle"></div><div class="skel-line" style="width:90px"></div><div class="skel-line" style="width:60px"></div></div>
+  <div class="skeleton"><div class="skel-circle"></div><div class="skel-line" style="width:75px"></div><div class="skel-line" style="width:60px"></div></div>
+  <div class="skeleton"><div class="skel-circle"></div><div class="skel-line" style="width:85px"></div><div class="skel-line" style="width:60px"></div></div>
+  <div class="skeleton"><div class="skel-circle"></div><div class="skel-line" style="width:70px"></div><div class="skel-line" style="width:60px"></div></div>
+  <div id="empty">
+    <div class="empty-icon">🔍</div>
+    <p>// no_users_found<br>Try a different search term.</p>
+  </div>
+</div>
+
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <span class="modal-title">// user_profile</span>
+      <button class="modal-close" onclick="closeModalDirect()">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M1 1l10 10M11 1L1 11"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-avatar-row">
+        <img class="modal-avatar" id="modal-img" src="" alt=""/>
+        <div>
+          <div class="modal-name"     id="modal-name"></div>
+          <div class="modal-realname" id="modal-realname"></div>
+          <div class="modal-id"       id="modal-id"></div>
+        </div>
+      </div>
+      <div class="modal-stats">
+        <div class="stat-box">
+          <div class="stat-val" id="modal-gender"></div>
+          <div class="stat-lbl">Gender</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="modal-userid"></div>
+          <div class="stat-lbl">User ID</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <a class="btn-primary" id="modal-link" href="#" target="_blank" rel="noopener">
+          <svg width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 10L10 2M10 2H4M10 2V8"/></svg>
+          View on GitHub
+        </a>
+        <button class="btn-secondary" onclick="copyFromModal()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+  const container   = document.getElementById('users');
+  const searchInput = document.getElementById('search');
+  const sortSelect  = document.getElementById('sort-select');
+  const statusDot   = document.getElementById('status-dot');
+  const statusText  = document.getElementById('status-text');
+  const countBadge  = document.getElementById('count-badge');
+  const emptyEl     = document.getElementById('empty');
+  const overlay     = document.getElementById('modal-overlay');
+
+  let allUsers = [];
+  let activeUser = null;
+  let currentFilter = 'all';
+
+  const FAMOUS_USERS = [
+    { login: 'torvalds',     realName: 'Linus Torvalds',   gender: 'male'   },
+    { login: 'gaearon',      realName: 'Dan Abramov',      gender: 'male'   },
+    { login: 'yyx990803',    realName: 'Evan You',         gender: 'male'   },
+    { login: 'dhh',          realName: 'David H. Hansson', gender: 'male'   },
+    { login: 'sindresorhus', realName: 'Sindre Sorhus',    gender: 'male'   },
+    { login: 'addyosmani',   realName: 'Addy Osmani',      gender: 'female' },
+    { login: 'sarah_edo',    realName: 'Sarah Drasner',    gender: 'female' },
+    { login: 'cassidoo',     realName: 'Cassidy Williams', gender: 'female' },
+    { login: 'Una',          realName: 'Una Kravets',      gender: 'female' },
+    { login: 'LeaVerou',     realName: 'Lea Verou',        gender: 'female' },
+  ];
+
+  function setStatus(state, msg) {
+    statusDot.className = 'status-dot ' + state;
+    statusText.textContent = msg;
+  }
+
+  function showToast(msg, type = 'success') {
+    const t = document.createElement('div');
+    t.className = 'toast ' + type;
+    const dot = document.createElement('div');
+    dot.className = 'toast-dot';
+    t.appendChild(dot);
+    t.appendChild(document.createTextNode(msg));
+    document.getElementById('toast-container').appendChild(t);
+    setTimeout(() => {
+      t.style.animation = 'toastOut 0.25s ease forwards';
+      setTimeout(() => t.remove(), 260);
+    }, 2200);
+  }
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    document.getElementById('icon-moon').style.display = isDark ? 'none' : '';
+    document.getElementById('icon-sun').style.display  = isDark ? '' : 'none';
+    try { localStorage.setItem('theme', isDark ? 'light' : 'dark'); } catch(e) {}
+    showToast(isDark ? 'Light mode on' : 'Dark mode on');
+  }
+
+  try {
+    const saved = localStorage.getItem('theme');
+    if (saved && saved !== 'dark') {
+      document.documentElement.setAttribute('data-theme', saved);
+      document.getElementById('icon-moon').style.display = 'none';
+      document.getElementById('icon-sun').style.display  = '';
+    }
+  } catch(e) {}
+
+  const COPY_SVG  = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+  const CHECK_SVG = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="1 6 4 9 11 3"/></svg>`;
+
+  function copyUsername(login, btn, e) {
+    if (e) e.stopPropagation();
+    navigator.clipboard.writeText(login).then(() => {
+      btn.classList.add('copied');
+      btn.innerHTML = CHECK_SVG;
+      setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = COPY_SVG; }, 1500);
+      showToast('Copied: @' + login);
+    });
+  }
+
+  function setFilter(f) {
+    currentFilter = f;
+    document.getElementById('tab-all').className    = 'tab-btn' + (f === 'all'    ? ' active-all'    : '');
+    document.getElementById('tab-male').className   = 'tab-btn' + (f === 'male'   ? ' active-male'   : '');
+    document.getElementById('tab-female').className = 'tab-btn' + (f === 'female' ? ' active-female' : '');
+    filterAndRender();
+  }
+
+  function openModal(user) {
+    activeUser = user;
+    document.getElementById('modal-img').src = user.avatar_url;
+    document.getElementById('modal-img').alt = user.login;
+    document.getElementById('modal-name').textContent     = '@' + user.login;
+    document.getElementById('modal-realname').textContent = user.realName || '';
+    document.getElementById('modal-id').textContent       = 'id: ' + user.id;
+    document.getElementById('modal-gender').textContent   = user.gender === 'male' ? 'Male' : 'Female';
+    document.getElementById('modal-userid').textContent   = '#' + user.id;
+    document.getElementById('modal-link').href = user.html_url;
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal(e) {
+    if (e && e.target !== overlay) return;
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+    activeUser = null;
+  }
+
+  function closeModalDirect() {
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+    activeUser = null;
+  }
+
+  function copyFromModal() {
+    if (!activeUser) return;
+    navigator.clipboard.writeText(activeUser.login).then(() => showToast('Copied: @' + activeUser.login));
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModalDirect(); });
+
+  function createCard(user, index) {
+    const card = document.createElement('div');
+    card.className = 'card ' + (user.gender || '');
+    card.tabIndex = 0;
+    card.style.animationDelay = (index * 55) + 'ms';
+
+    const rank = document.createElement('span');
+    rank.className = 'card-rank';
+    rank.textContent = '#' + (index + 1);
+    card.appendChild(rank);
+
+    const gbadge = document.createElement('span');
+    gbadge.className = 'gender-badge ' + (user.gender || '');
+    gbadge.textContent = user.gender === 'male' ? 'M' : 'F';
+    card.appendChild(gbadge);
+
+    const imgWrap = document.createElement('div');
+    imgWrap.className = 'card-img-wrap';
+    const img = document.createElement('img');
+    img.src = user.avatar_url;
+    img.alt = user.login;
+    img.loading = 'lazy';
+    const badge = document.createElement('div');
+    badge.className = 'card-badge';
+    imgWrap.appendChild(img);
+    imgWrap.appendChild(badge);
+    card.appendChild(imgWrap);
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'card-name';
+    nameEl.textContent = '@' + user.login;
+    card.appendChild(nameEl);
+
+    if (user.realName) {
+      const realEl = document.createElement('div');
+      realEl.className = 'card-realname';
+      realEl.textContent = user.realName;
+      card.appendChild(realEl);
+    }
+
+    const idEl = document.createElement('div');
+    idEl.className = 'card-id';
+    idEl.textContent = 'id: ' + user.id;
+    card.appendChild(idEl);
+
+    const link = document.createElement('a');
+    link.className = 'card-link';
+    link.href = user.html_url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.addEventListener('click', e => e.stopPropagation());
+    link.innerHTML = `<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 10L10 2M10 2H4M10 2V8"/></svg>`;
+    link.appendChild(document.createTextNode('Profile'));
+    card.appendChild(link);
+
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'card-copy';
+    copyBtn.title = 'Copy username';
+    copyBtn.innerHTML = COPY_SVG;
+    copyBtn.addEventListener('click', e => copyUsername(user.login, copyBtn, e));
+    card.appendChild(copyBtn);
+
+    card.addEventListener('click', () => openModal(user));
+    card.addEventListener('keydown', e => { if (e.key === 'Enter') openModal(user); });
+    return card;
+  }
+
+  function getSorted(users) {
+    const v = sortSelect.value;
+    if (v === 'az') return [...users].sort((a,b) => a.login.localeCompare(b.login));
+    if (v === 'za') return [...users].sort((a,b) => b.login.localeCompare(a.login));
+    return users;
+  }
+
+  function makeSectionHeader(gender, label) {
+    const div = document.createElement('div');
+    div.className = 'section-header section-' + gender;
+    const lbl = document.createElement('span');
+    lbl.className = 'section-header-label';
+    lbl.textContent = '// ' + label;
+    const line = document.createElement('div');
+    line.className = 'section-header-line';
+    div.appendChild(lbl);
+    div.appendChild(line);
+    return div;
+  }
+
+  function renderUsers(users) {
+    container.querySelectorAll('.card, .section-header').forEach(c => c.remove());
+    emptyEl.style.display = 'none';
+    if (!users.length) {
+      emptyEl.style.display = 'block';
+      countBadge.textContent = '0 users';
+      return;
+    }
+    const sorted = getSorted(users);
+    if (currentFilter === 'all') {
+      const males   = sorted.filter(u => u.gender === 'male');
+      const females = sorted.filter(u => u.gender === 'female');
+      if (males.length) {
+        container.appendChild(makeSectionHeader('male', 'شباب مشهورين'));
+        males.forEach((u, i) => container.appendChild(createCard(u, i)));
+      }
+      if (females.length) {
+        container.appendChild(makeSectionHeader('female', 'بنات مشهورات'));
+        females.forEach((u, i) => container.appendChild(createCard(u, i)));
+      }
+    } else {
+      sorted.forEach((u, i) => container.appendChild(createCard(u, i)));
+    }
+    countBadge.textContent = users.length + ' users';
+  }
+
+  function filterAndRender() {
+    const q = searchInput.value.toLowerCase().trim();
+    let filtered = allUsers;
+    if (currentFilter !== 'all') filtered = filtered.filter(u => u.gender === currentFilter);
+    if (q) filtered = filtered.filter(u =>
+      u.login.toLowerCase().includes(q) ||
+      (u.realName && u.realName.toLowerCase().includes(q))
+    );
+    renderUsers(filtered);
+  }
+
+  searchInput.addEventListener('input', filterAndRender);
+  sortSelect.addEventListener('change', filterAndRender);
+
+  async function loadUsers() {
+    container.querySelectorAll('.card, .section-header').forEach(c => c.remove());
+    for (let i = 0; i < 5; i++) {
+      const sk = document.createElement('div');
+      sk.className = 'skeleton';
+      sk.innerHTML = `<div class="skel-circle"></div><div class="skel-line" style="width:${70+i*8}px"></div><div class="skel-line" style="width:60px"></div>`;
+      container.appendChild(sk);
+    }
+    setStatus('loading', 'Fetching from GitHub API...');
+    countBadge.style.display = 'none';
+
+    try {
+      const results = await Promise.all(
+        FAMOUS_USERS.map(u =>
+          fetch('https://api.github.com/users/' + u.login)
+            .then(r => r.ok ? r.json() : null)
+            .then(data => data ? { ...data, realName: u.realName, gender: u.gender } : null)
+            .catch(() => null)
+        )
+      );
+      container.querySelectorAll('.skeleton').forEach(s => s.remove());
+      allUsers = results.filter(Boolean);
+      renderUsers(allUsers);
+      countBadge.style.display = 'inline';
+      setStatus('ok', '200 OK · api.github.com · ' + allUsers.length + ' users loaded');
+      showToast(allUsers.length + ' users loaded');
+    } catch (err) {
+      container.querySelectorAll('.skeleton').forEach(s => s.remove());
+      setStatus('error', 'Error · ' + err.message);
+      showToast('Failed: ' + err.message, 'error');
+    }
+  }
+
+  loadUsers();
+</script>
+</body>
+</html>
